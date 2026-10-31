@@ -1,7 +1,13 @@
 # To-do:
-# Add Overview Option (shows number of artists played, total time played, etc)
-# Add Album option
-# Add ability to search
+    # NEED TO IMPLEMENT TRY EXCEPT FOR READING FILES SINCE USER MAY IMPORT WRONG JSON FILES
+    # Add Overview Option (shows number of artists played, total time played, etc)
+    # Add Album option
+    # Add ability to search
+    # Add if __name__ == "__main__":
+    # Test with pycodestyle/mypy
+    # Maybe split up the script into separate modules??
+# https://docs.python.org/3/howto/sorting.html
+# https://www.w3schools.com/python/python_lists_methods.asp
 
 # Libraries
 import tkinter
@@ -11,53 +17,55 @@ import datetime
 import os
 from enum import Enum
 import sys
+from typing import Optional
 
 # Global Variables
-filesUsed = []
-songs = []
-artists = []
-currentMenu: MenuState
-currentTimePeriod: TimePeriodState
-currentSortBy: SortByState
+files_used: list[str] = []
+songs: list[SongData] = []
+artists: list[ArtistData] = []
+current_menu: MenuState
+current_time_period: TimePeriodState
+current_sort_by: SortByState
 
 class SongData:
-    songName: str
-    artistName: str
-    timePlayed: int
-    numOfStreams: int
+    song_name: str
+    artist_name: str
+    time_played: int
+    number_of_streams: int
 
 class ArtistData:
-    artistName: str
-    timePlayed: int
-    numOfStreams: int
+    artist_name: str
+    time_played: int
+    number_of_streams: int
 
 class MenuState(Enum):
-    SongsMenu = 1
-    ArtistsMenu = 2
+    songs_menu = 1
+    artists_menu = 2
 
 class TimePeriodState(Enum):
-    CurrentMonth = 1
-    PreviousMonth = 2
-    Last30Days = 3
-    Last90Days = 4
-    Last180Days = 5
-    SinceLastYear = 6
-    Lifetime = 7
-    CustomDate = 8
+    current_month = 1
+    previous_month = 2
+    last_30_days = 3
+    last_90_days = 4
+    last_180_days = 5
+    since_last_year = 6
+    lifetime = 7
+    custom_date = 8
 
 class SortByState(Enum):
-    TrackAlphabetical = 1
-    ArtistAlphabetical = 2
-    MostStreams = 3
-    HighestTimePlayed = 4
+    track_alphabetical = 1
+    artist_alphabetical = 2
+    most_streams = 3
+    highest_time_played = 4
 
 # Menu Subroutines
-def OpenFiles():
+def open_files() -> None:
+    """Opens an OS Dialog box, where the user selects the JSON files that contain their Spotify Listening History."""
     root = tkinter.Tk()
     root.withdraw()
 
     # Open file picker for multiple JSON files
-    file_paths = filedialog.askopenfilenames(
+    file_paths = filedialog.askopenfile_names(
         title="Select JSON files",
         initialdir=os.path.expanduser("~/Downloads"),
         filetypes=[("JSON files", "*.json")]
@@ -65,29 +73,31 @@ def OpenFiles():
 
     if file_paths:
         print("Selected file names:")
-        for filePath in file_paths:
-            filesUsed.append(filePath)
+        for file_path in file_paths:
+            files_used.append(file_path)
     else:
         print("No files selected.")
 
-def SortingOptions():
-    userInput = ""
-    DisplaySortingOptions()
+def sorting_options() -> str:
+    """Logic for determining if the users input for the Sorting Options menu is valid."""
+    user_input: str = ""
+    display_sorting_options()
     while True:
         try: 
-            userInput = input("Enter number (listed on the side): ")
-            if (userInput.lower() in ["1", "2", "stop"]):
-                if (userInput.lower() == "stop"):
+            user_input = input("Enter number (listed on the side): ")
+            if (user_input.lower() in ["1", "2", "stop"]):
+                if (user_input.lower() == "stop"):
                     sys.exit()
                 else:  
-                    return userInput
+                    return user_input
             else:
                 raise
         except ValueError:
             print("Invalid Input. Please Try Again.")
-            DisplaySortingOptions()
+            display_sorting_options()
 
-def DisplaySortingOptions():
+def display_sorting_options() -> None:
+    """Displays the Sorting Options menu."""
     print("")
     print("---------------------------------------")
     print("Would you like to sort by: ")
@@ -98,43 +108,54 @@ def DisplaySortingOptions():
     print("---------------------------------------")
     print("")
 
-def TimePeriodOptions():
-    global currentMenu
-    currentOption: str
-    otherOption: str
-    def DetectOptions():
-        currentOption = currentMenu.name.removesuffix("Menu")
-        if (currentOption == "Songs"):
-            otherOption = "Artists"
-            return currentOption, otherOption
+def time_period_options() -> str:
+    """Logic for determining if the users input for the Time Period menu is valid.
+    
+    :return user_input: The validated input from the user."""
+    global current_menu
+    current_option: str
+    other_option: str
+
+    def DetectOptions() -> tuple[str, str]:
+        """Defines the currently selected menu and the other menu as variables.
+        
+        :return tuple[str, str]: Returns a tuple containing the current_option and other_option."""
+        current_option = current_menu.name.removesuffix("Menu")
+        if (current_option == "Songs"):
+            other_option = "Artists"
+            return current_option, other_option
         else:
-            otherOption = "Songs"
-            return currentOption, otherOption
+            other_option = "Songs"
+            return current_option, other_option
 
     while True:
-        currentOption, otherOption = DetectOptions()
-        DisplayTimePeriodOptions(currentOption=currentOption, otherOption=otherOption)
+        current_option, other_option = DetectOptions()
+        display_time_period_options(current_option=current_option, other_option=other_option)
         try:
             print("")
-            userInput = input("Enter number (listed on the side): ")
+            user_input = input("Enter number (listed on the side): ")
             print("")
-            if (userInput.lower() in ["1", "2", "3", "4", "5", "6", "7", "8", "stop", "songs", "artists"]):
-                if (userInput.lower() == "stop"):
+            if (user_input.lower() in ["1", "2", "3", "4", "5", "6", "7", "8", "stop", "songs", "artists"]):
+                if (user_input.lower() == "stop"):
                     sys.exit()
-                elif (userInput.lower() == "songs"):
-                    currentMenu = MenuState.SongsMenu
-                elif (userInput.lower() == "artists"):
-                    currentMenu = MenuState.ArtistsMenu
+                elif (user_input.lower() == "songs"):
+                    current_menu = MenuState.songs_menu
+                elif (user_input.lower() == "artists"):
+                    current_menu = MenuState.artists_menu
                 else:  
-                    return userInput
+                    return user_input
             else:
                 raise
         except ValueError:
             print("Invalid Input. Please Try Again.")
 
-def DisplayTimePeriodOptions(currentOption, otherOption):
+def display_time_period_options(current_option: str, other_option: str) -> None:
+    """Displays the Time Period Options menu.
+
+    :param current_option: The name of the currently selected menu.
+    :param other_option: The name of the other menu."""
     print("---------------------------------------")
-    print(f"Top {currentOption}")
+    print(f"Top {current_option}")
     print("What time period do you want to display? ")
     print("")
     print("1) Current Month")
@@ -146,20 +167,21 @@ def DisplayTimePeriodOptions(currentOption, otherOption):
     print("7) Lifetime")
     print("8) Custom Date to Current Date")
     print("")
-    print(f"Enter '{otherOption.lower()}' to switch to Top {otherOption}.")
+    print(f"Enter '{other_option.lower()}' to switch to Top {other_option}.")
     print("Enter 'stop' to exit.")
     print("---------------------------------------")
 
-def SortByOptions():
-    if (currentMenu == MenuState.SongsMenu):
+def sort_by_options() -> str:
+    """Logic for determining if the users input for the Sort By menu is valid, based on selected menu."""
+    if (current_menu == MenuState.songs_menu):
         while True:
-            DisplaySortByOptions()
+            display_sort_by_options()
             try:
                 print("")
-                userInput = input("Enter number (listed on the side): ")
+                user_input = input("Enter number (listed on the side): ")
                 print("")
-                if (userInput.lower() in ["1", "2", "3", "4"]):
-                    return userInput
+                if (user_input.lower() in ["1", "2", "3", "4"]):
+                    return user_input
                 else:
                     raise
             except ValueError:
@@ -167,23 +189,24 @@ def SortByOptions():
     else:
         while True:
             try:
-                DisplaySortByOptions()
+                display_sort_by_options()
                 print("")
-                userInput = input("Enter number (listed on the side): ")
+                user_input = input("Enter number (listed on the side): ")
                 print("")
-                if (userInput.lower() in ["1", "2", "3"]):
-                    return int(userInput) + 1 # Since first option removed, need to add 1 to ensure compatibility with Enum
+                if (user_input.lower() in ["1", "2", "3"]):
+                    return int(user_input) + 1 # Since first option removed, need to add 1 to ensure compatibility with Enum
                 else:
                     raise
             except ValueError:
                 print("Invalid Input. Please Try Again.")
 
-def DisplaySortByOptions():
+def display_sort_by_options() -> None:
+    """Displays the Sort By Options menu."""
     print("---------------------------------------")
     print("How do you want the data to be sorted by?")
     print("")
 
-    if (currentMenu == MenuState.SongsMenu):
+    if (current_menu == MenuState.songs_menu):
         print("1) Alphabetically (Track Name)")
         print("2) Alphabetically (Artist Name)")
         print("3) Most Times Played")
@@ -197,275 +220,298 @@ def DisplaySortByOptions():
     print("")
 
 # Sorting Algorithms
-def CheckForExistingSong(name):
+# Change this to check based on the track uri vs the name
+def check_for_existing_song(name: str) -> tuple[bool, int]:
+    """Checks the songs list to see if a song already exists in the list.
+    
+    :param name: The name of the song to be searched for.
+    :return tuple[bool, int]: A tuple containing a boolean which is true if a
+    song already exists, and an integer that contains the index of the location of the song (default: -1)."""
     for index in range(len(songs)):
-        if (songs[index].songName == name):
+        if (songs[index].song_name == name):
             return True, index
     return False, -1
 
-def CheckForExistingArtist(name):
+def check_for_existing_artist(name: str) -> tuple[bool, int]:
+    """Checks the artists list to see if an artist already exists in the list.
+        
+        :param name: The name of the artist to be searched for.
+        :return tuple[bool, int]: A tuple containing a boolean which is true if an
+        artist already exists, and an integer that contains the index of the location of the artist (default: -1)."""
     for index in range(len(artists)):
-        if (artists[index].artistName == name):
+        if (artists[index].artist_name == name):
             return True, index
     return False, -1
 
-def AnalyseSongs(exists, location, parsedFile, index):
+def analyse_songs(exists: bool, location: int, parsed_file: json.__file__, index: int) -> None:
+    """Updates the Song entry.
+
+    :param exists: A boolean that determines if the song entry already exists in the songs list.
+    :param location: The location of the song entry in the songs list.
+    :param parsed_file: The JSON parsed file that contains the new data to use.
+    :param index: The index of the song in the JSON file."""
     if (exists == True):
         # Update number of streams
         # Update time played
-        songs[location].timePlayed += parsedFile[index]["ms_played"]
-        songs[location].numOfStreams += 1
+        songs[location].time_played += parsed_file[index]["ms_played"]
+        songs[location].number_of_streams += 1
     else:
-        songEntry = SongData()
-        songEntry.songName = parsedFile[index]["master_metadata_track_name"]
-        songEntry.artistName = parsedFile[index]["master_metadata_album_artist_name"]
-        songEntry.timePlayed = parsedFile[index]["ms_played"]
-        songEntry.numOfStreams = 1
+        song_entry = SongData()
+        song_entry.song_name = parsed_file[index]["master_metadata_track_name"]
+        song_entry.artist_name = parsed_file[index]["master_metadata_album_artist_name"]
+        song_entry.time_played = parsed_file[index]["ms_played"]
+        song_entry.number_of_streams = 1
 
-        songs.append(songEntry)
+        songs.append(song_entry)
 
-def AnalyseArtists(exists, location, parsedFile, index):
+def analyse_artists(exists: bool, location: int, parsed_file: json.__file__, index: int) -> None:
+    """Updates the Artist entry.
+    
+    :param exists: A boolean that determines if the artist entry already exists in the artists list.
+    :param location: The location of the artist entry in the artists list.
+    :param parsed_file: The JSON parsed file that contains the new data to use.
+    :param index: The index of the song in the JSON file."""
     if (exists == True):
         # Update number of streams
         # Update time played
-        artists[location].timePlayed += parsedFile[index]["ms_played"]
-        artists[location].numOfStreams += 1
+        artists[location].time_played += parsed_file[index]["ms_played"]
+        artists[location].number_of_streams += 1
     else:
-        artistEntry = SongData()
-        artistEntry.artistName = parsedFile[index]["master_metadata_track_name"]
-        artistEntry.timePlayed = parsedFile[index]["ms_played"]
-        artistEntry.numOfStreams = 1
-        artists.append(artistEntry)
+        artist_entry = SongData()
+        artist_entry.artist_name = parsed_file[index]["master_metadata_album_artist_name"]
+        artist_entry.time_played = parsed_file[index]["ms_played"]
+        artist_entry.number_of_streams = 1
+        artists.append(artist_entry)
 
-def SortLifetime():
-    if currentMenu == MenuState.SongsMenu:
-        for fileName in filesUsed:
-            with open(fileName, "r") as file:
-                parsedFile = json.load(file)
-                for index in range(len(parsedFile)):
-                    trackName = parsedFile[index]["master_metadata_track_name"]
-                    exists, location = CheckForExistingSong(trackName)
+def sort_lifetime() -> None:
+    """Sorts songs/artists from every inputted file."""
+    if current_menu == MenuState.songs_menu:
+        for file_name in files_used:
+            with open(file_name, "r") as file:
+                parsed_file = json.load(file)
+                for index in range(len(parsed_file)):
+                    track_name = parsed_file[index]["master_metadata_track_name"]
+                    exists, location = check_for_existing_song(track_name)
 
-                    AnalyseSongs(exists, location, parsedFile, index)
+                    analyse_songs(exists, location, parsed_file, index)
     else:
-        for fileName in filesUsed:
-            with open(fileName, "r") as file:
-                parsedFile = json.load(file)
-                for index in range(len(parsedFile)):
-                    artistName = parsedFile[index]["master_metadata_album_artist_name"]
-                    exists, location = CheckForExistingArtist(artistName)
+        for file_name in files_used:
+            with open(file_name, "r") as file:
+                parsed_file = json.load(file)
+                for index in range(len(parsed_file)):
+                    artist_name = parsed_file[index]["master_metadata_album_artist_name"]
+                    exists, location = check_for_existing_artist(artist_name)
 
-                    AnalyseArtists(exists, location, parsedFile, index)
+                    analyse_artists(exists, location, parsed_file, index)
 
-def SortCurrentMonth():
-    currentMonth = datetime.datetime.now().strftime("%m") # Returns the month as a number between 01-12.
-    currentYear = datetime.datetime.now().strftime("%Y") # Returns the year as a number.
+def sort_current_month() -> None:
+    """Sorts songs/artists from the current month."""
+    current_month = datetime.datetime.now().strftime("%m") # Returns the month as a number between 01-12.
+    current_year = datetime.datetime.now().strftime("%Y") # Returns the year as a number.
 
-    if currentMenu == MenuState.SongsMenu:
-        for fileName in filesUsed:
-            with open(fileName, "r") as file:
-                parsedFile = json.load(file)
+    if current_menu == MenuState.songs_menu:
+        for file_name in files_used:
+            with open(file_name, "r") as file:
+                parsed_file = json.load(file)
                 locations = []
 
                 # Find all of the valid songs where their play date was within the current month.
-                for pointer in range(len(parsedFile)):
-                    songMonth = parsedFile[pointer]["ts"][5:7]
-                    songYear = parsedFile[pointer]["ts"][0:4]
+                for pointer in range(len(parsed_file)):
+                    song_month = parsed_file[pointer]["ts"][5:7]
+                    song_year = parsed_file[pointer]["ts"][0:4]
 
-                    if currentMonth == songMonth and currentYear == songYear:
+                    if current_month == song_month and current_year == song_year:
                         locations.append(pointer)
 
                 for index in locations:
-                    trackName = parsedFile[index]["master_metadata_track_name"]
-                    exists, location = CheckForExistingSong(trackName)
+                    track_name = parsed_file[index]["master_metadata_track_name"]
+                    exists, location = check_for_existing_song(track_name)
 
-                    AnalyseSongs(exists, location, parsedFile, index)
+                    analyse_songs(exists, location, parsed_file, index)
     else:
-        for fileName in filesUsed:
-            with open(fileName, "r") as file:
-                parsedFile = json.load(file)
+        for file_name in files_used:
+            with open(file_name, "r") as file:
+                parsed_file = json.load(file)
                 locations = []
 
                 # Find all of the valid songs where their play date was within the current month.
-                for pointer in range(len(parsedFile)):
-                    songMonth = parsedFile[pointer]["ts"][5:7]
-                    songYear = parsedFile[pointer]["ts"][0:4]
+                for pointer in range(len(parsed_file)):
+                    song_month = parsed_file[pointer]["ts"][5:7]
+                    song_year = parsed_file[pointer]["ts"][0:4]
 
-                    if currentMonth == songMonth and currentYear == songYear:
+                    if current_month == song_month and current_year == song_year:
                         locations.append(pointer)
 
                 for index in locations:
-                    artistName = parsedFile[index]["master_metadata_album_artist_name"]
-                    exists, location = CheckForExistingArtist(artistName)
+                    artist_name = parsed_file[index]["master_metadata_album_artist_name"]
+                    exists, location = check_for_existing_artist(artist_name)
 
-                    AnalyseArtists(exists, location, parsedFile, index)
+                    analyse_artists(exists, location, parsed_file, index)
 
-def SortPreviousMonth():
-    currentMonth = datetime.datetime.now().month # Returns the month as a number between 1-12.
-    currentYear = datetime.datetime.now().strftime("%Y") # Returns the year as a number.
+def sort_previous_month() -> None:
+    """Sorts songs/artists from the previous month."""
+    current_month = datetime.datetime.now().month # Returns the month as a number between 1-12.
+    current_year = datetime.datetime.now().strftime("%Y") # Returns the year as a number.
 
     # Previous Month Formatting
-    # If the previousMonth (currentMonth - 1) goes below 1:
+    # If the previous_month (current_month - 1) goes below 1:
     #   subtract 1 from the year
-    #   add 12 to previousMonth
+    #   add 12 to previous_month
 
-    if (currentMonth - 1) < 1:
-        currentYear -= 1
-        previousMonth = currentMonth + 11
+    if (current_month - 1) < 1:
+        current_year -= 1
+        previous_month = current_month + 11
     else:
-        previousMonth = currentMonth - 1
+        previous_month = current_month - 1
 
-    if (previousMonth in range(0, 10)):
-        previousMonth = f"0{previousMonth}"
+    if (previous_month in range(0, 10)):
+        previous_month = f"0{previous_month}"
 
-    if currentMenu == MenuState.SongsMenu:
-        for fileName in filesUsed:
-            with open(fileName, "r") as file:
-                parsedFile = json.load(file)
+    if current_menu == MenuState.songs_menu:
+        for file_name in files_used:
+            with open(file_name, "r") as file:
+                parsed_file = json.load(file)
                 locations = []
 
                 # Find all of the valid songs where their play date was within the current month.
-                for pointer in range(len(parsedFile)):
-                    songMonth = parsedFile[pointer]["ts"][5:7]
-                    songYear = parsedFile[pointer]["ts"][0:4]
+                for pointer in range(len(parsed_file)):
+                    song_month = parsed_file[pointer]["ts"][5:7]
+                    song_year = parsed_file[pointer]["ts"][0:4]
 
-                    if previousMonth == songMonth and currentYear == songYear:
+                    if previous_month == song_month and current_year == song_year:
                         locations.append(pointer)
 
                 for index in locations:
-                    trackName = parsedFile[index]["master_metadata_track_name"]
-                    exists, location = CheckForExistingSong(trackName)
+                    track_name = parsed_file[index]["master_metadata_track_name"]
+                    exists, location = check_for_existing_song(track_name)
 
-                    AnalyseSongs(exists, location, parsedFile, index)
+                    analyse_songs(exists, location, parsed_file, index)
     else:
-        for fileName in filesUsed:
-            with open(fileName, "r") as file:
-                parsedFile = json.load(file)
+        for file_name in files_used:
+            with open(file_name, "r") as file:
+                parsed_file = json.load(file)
                 locations = []
 
                 # Find all of the valid songs where their play date was within the current month.
-                for pointer in range(len(parsedFile)):
-                    songMonth = parsedFile[pointer]["ts"][5:7]
-                    songYear = parsedFile[pointer]["ts"][0:4]
+                for pointer in range(len(parsed_file)):
+                    song_month = parsed_file[pointer]["ts"][5:7]
+                    song_year = parsed_file[pointer]["ts"][0:4]
 
-                    if currentMonth == songMonth and currentYear == songYear:
+                    if current_month == song_month and current_year == song_year:
                         locations.append(pointer)
 
                 for index in locations:
-                    artistName = parsedFile[index]["master_metadata_album_artist_name"]
-                    exists, location = CheckForExistingArtist(artistName)
+                    artist_name = parsed_file[index]["master_metadata_album_artist_name"]
+                    exists, location = check_for_existing_artist(artist_name)
 
-                    AnalyseArtists(exists, location, parsedFile, index)
+                    analyse_artists(exists, location, parsed_file, index)
 
-def SortLastDays(numberOfDays):
-    currentMonth = datetime.datetime.now().month # Returns the month as a number between 1-12.
-    currentYear = datetime.datetime.now().strftime("%Y") # Returns the year as a number.
+def sort_last_days(number_of_days) -> None:
+    """Sorts songs/artists between the current date and the date <i>n</i> days ago.
+    
+    :param number_of_days: Songs selected between now and number_of_days days ago."""
+    current_month = datetime.datetime.now().month # Returns the month as a number between 1-12.
+    current_year = datetime.datetime.now().strftime("%Y") # Returns the year as a number.
 
-    currentDate = datetime.date.today()
-    endDate = currentDate - datetime.timedelta(days = numberOfDays)
+    current_date = datetime.date.today()
+    end_date = current_date - datetime.timedelta(days = number_of_days)
 
-    if currentMenu == MenuState.SongsMenu:
-        for fileName in filesUsed:
-            with open(fileName, "r") as file:
-                parsedFile = json.load(file)
+    if current_menu == MenuState.songs_menu:
+        for file_name in files_used:
+            with open(file_name, "r") as file:
+                parsed_file = json.load(file)
                 locations = []
 
                 # Find all of the valid songs where their play date was within the current month.
-                for pointer in range(len(parsedFile)):
-                    songDate = parsedFile[pointer]["ts"][0:10]
-                    songDate = datetime.date.strptime(songDate, "%Y-%m-%d")
+                for pointer in range(len(parsed_file)):
+                    song_date = parsed_file[pointer]["ts"][0:10]
+                    song_date = datetime.date.strptime(song_date, "%Y-%m-%d")
 
-                    if (endDate <= songDate <= currentDate):
+                    if (end_date <= song_date <= current_date):
                         locations.append(pointer)
 
                 for index in locations:
-                    trackName = parsedFile[index]["master_metadata_track_name"]
-                    exists, location = CheckForExistingSong(trackName)
+                    track_name = parsed_file[index]["master_metadata_track_name"]
+                    exists, location = check_for_existing_song(track_name)
 
-                    AnalyseSongs(exists, location, parsedFile, index)
+                    analyse_songs(exists, location, parsed_file, index)
     else:
-        for fileName in filesUsed:
-            with open(fileName, "r") as file:
-                parsedFile = json.load(file)
+        for file_name in files_used:
+            with open(file_name, "r") as file:
+                parsed_file = json.load(file)
                 locations = []
 
                 # Find all of the valid songs where their play date was within the current month.
-                for pointer in range(len(parsedFile)):
-                    songMonth = parsedFile[pointer]["ts"][5:7]
-                    songYear = parsedFile[pointer]["ts"][0:4]
+                for pointer in range(len(parsed_file)):
+                    song_month = parsed_file[pointer]["ts"][5:7]
+                    song_year = parsed_file[pointer]["ts"][0:4]
 
-                    if currentMonth == songMonth and currentYear == songYear:
+                    if current_month == song_month and current_year == song_year:
                         locations.append(pointer)
 
                 for index in locations:
-                    artistName = parsedFile[index]["master_metadata_album_artist_name"]
-                    exists, location = CheckForExistingArtist(artistName)
+                    artist_name = parsed_file[index]["master_metadata_album_artist_name"]
+                    exists, location = check_for_existing_artist(artist_name)
 
-                    AnalyseArtists(exists, location, parsedFile, index)
+                    analyse_artists(exists, location, parsed_file, index)
 
 # Main Program
-OpenFiles()
-currentMenu = MenuState(int(SortingOptions()))
-currentTimePeriod = TimePeriodState(int(TimePeriodOptions()))
-currentSortBy = SortByState(int(SortByOptions()))
+open_files()
+current_menu = MenuState(int(sorting_options()))
+current_time_period = TimePeriodState(int(time_period_options()))
+current_sort_by = SortByState(int(sort_by_options()))
 
-# class TimePeriodState(Enum):
-#     CurrentMonth = 1
-#     PreviousMonth = 2
-#     Last30Days = 3
-#     Last90Days = 4
-#     Last180Days = 5
-#     SinceLastYear = 6
-#     Lifetime = 7
-#     CustomDate = 8
-
-
-if (currentTimePeriod == TimePeriodState.CurrentMonth):
-    SortCurrentMonth()
-elif (currentTimePeriod == TimePeriodState.PreviousMonth):
-    SortPreviousMonth()
-elif (currentTimePeriod == TimePeriodState.Last30Days):
-    SortLastDays(30)
-elif (currentTimePeriod == TimePeriodState.Last90Days):
-    SortLastDays(90)
-elif (currentTimePeriod == TimePeriodState.Last180Days):
-    SortLastDays(180)
-elif (currentTimePeriod == TimePeriodState.Lifetime):
-    SortLifetime()
+if (current_time_period == TimePeriodState.current_month):
+    sort_current_month()
+elif (current_time_period == TimePeriodState.previous_month):
+    sort_previous_month()
+elif (current_time_period == TimePeriodState.last_30_days):
+    sort_last_days(30)
+elif (current_time_period == TimePeriodState.last_90_days):
+    sort_last_days(90)
+elif (current_time_period == TimePeriodState.last_180_days):
+    sort_last_days(180)
+elif (current_time_period == TimePeriodState.since_last_year):
+    # sort_since_last_year()
+    pass
+elif (current_time_period == TimePeriodState.lifetime):
+    sort_lifetime()
+elif (current_time_period == TimePeriodState.custom_date):
+    # sort_custom_date()
+    pass
 
 
 # Testing Subroutines
-def SearchForSong(name):
+def search_for_song(name):
     global songs
     for x in range(len(songs)):
-        if songs[x].songName == name:
+        if songs[x].song_name == name:
             index = x
             break
 
     entry = songs[index]
-    print(f"Song Name: {entry.songName}")
-    print(f"Artist Name: {entry.artistName}")
-    print(f"Time Played: {entry.timePlayed}")
-    print(f"Streams: {entry.numOfStreams}")
+    print(f"Song Name: {entry.song_name}")
+    print(f"Artist Name: {entry.artist_name}")
+    print(f"Time Played: {entry.time_played}")
+    print(f"Streams: {entry.number_of_streams}")
     print("")
 
-def OutputSongs():
+def output_songs():
     global songs
     for entry in songs:
-        print(f"Song Name: {entry.songName}")
-        print(f"Artist Name: {entry.artistName}")
-        print(f"Time Played: {entry.timePlayed}")
-        print(f"Streams: {entry.numOfStreams}")
+        print(f"Song Name: {entry.song_name}")
+        print(f"Artist Name: {entry.artist_name}")
+        print(f"Time Played: {entry.time_played}")
+        print(f"Streams: {entry.number_of_streams}")
         print("")
 
-def OutputSelectedOptions():
-    global currentMenu
-    global currentTimePeriod
-    global currentSortBy
+def output_selected_options():
+    global current_menu
+    global current_time_period
+    global current_sort_by
 
-    print(currentMenu)
-    print(currentTimePeriod)
-    print(currentSortBy)
+    print(current_menu)
+    print(current_time_period)
+    print(current_sort_by)
 
-OutputSongs()
-# OutputSelectedOptions()
+output_songs()

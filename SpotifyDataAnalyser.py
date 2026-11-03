@@ -456,30 +456,30 @@ def sort_last_days(number_of_days) -> None:
                     analyse_artists(exists, location, parsed_file, index)
 
 # Main Program
-open_files()
-current_menu = MenuState(int(sorting_options()))
-current_time_period = TimePeriodState(int(time_period_options()))
-current_sort_by = SortByState(int(sort_by_options()))
+def main():
+    open_files()
+    current_menu = MenuState(int(sorting_options()))
+    current_time_period = TimePeriodState(int(time_period_options()))
+    current_sort_by = SortByState(int(sort_by_options()))
 
-if (current_time_period == TimePeriodState.current_month):
-    sort_current_month()
-elif (current_time_period == TimePeriodState.previous_month):
-    sort_previous_month()
-elif (current_time_period == TimePeriodState.last_30_days):
-    sort_last_days(30)
-elif (current_time_period == TimePeriodState.last_90_days):
-    sort_last_days(90)
-elif (current_time_period == TimePeriodState.last_180_days):
-    sort_last_days(180)
-elif (current_time_period == TimePeriodState.since_last_year):
-    # sort_since_last_year()
-    pass
-elif (current_time_period == TimePeriodState.lifetime):
-    sort_lifetime()
-elif (current_time_period == TimePeriodState.custom_date):
-    # sort_custom_date()
-    pass
-
+    if (current_time_period == TimePeriodState.current_month):
+        sort_current_month()
+    elif (current_time_period == TimePeriodState.previous_month):
+        sort_previous_month()
+    elif (current_time_period == TimePeriodState.last_30_days):
+        sort_last_days(30)
+    elif (current_time_period == TimePeriodState.last_90_days):
+        sort_last_days(90)
+    elif (current_time_period == TimePeriodState.last_180_days):
+        sort_last_days(180)
+    elif (current_time_period == TimePeriodState.since_last_year):
+        # sort_since_last_year()
+        pass
+    elif (current_time_period == TimePeriodState.lifetime):
+        sort_lifetime()
+    elif (current_time_period == TimePeriodState.custom_date):
+        # sort_custom_date()
+        pass
 
 # Testing Subroutines
 def search_for_song(name):
@@ -515,3 +515,6 @@ def output_selected_options():
     print(current_sort_by)
 
 output_songs()
+
+if "__name__" == "__main__":
+    main()

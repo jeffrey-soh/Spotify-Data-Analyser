@@ -1,6 +1,6 @@
 # To-do:
-    # NEED TO IMPLEMENT TRY EXCEPT FOR READING FILES SINCE USER MAY IMPORT WRONG JSON FILES
     # Add Overview Option (shows number of artists played, total time played, etc)
+    # Need to change it so that the primary key is the song id rather than song name
     # Add Album option
     # Add ability to search
     # Test with pycodestyle/mypy
@@ -70,11 +70,11 @@ def open_files() -> None:
     )
 
     if file_paths:
-        print("Selected file names:")
         for file_path in file_paths:
             files_used.append(file_path)
     else:
         print("No files selected.")
+        sys.exit()
 
 def sorting_options() -> str:
     """Logic for determining if the users input for the Sorting Options menu is valid."""
@@ -89,7 +89,7 @@ def sorting_options() -> str:
                 else:  
                     return user_input
             else:
-                raise
+                raise ValueError
         except ValueError:
             print("Invalid Input. Please Try Again.")
             display_sorting_options()
@@ -143,7 +143,7 @@ def time_period_options() -> str:
                 else:  
                     return user_input
             else:
-                raise
+                raise ValueError
         except ValueError:
             print("Invalid Input. Please Try Again.")
 
@@ -181,7 +181,7 @@ def sort_by_options() -> str:
                 if (user_input.lower() in ["1", "2", "3", "4"]):
                     return user_input
                 else:
-                    raise
+                    raise ValueError
             except ValueError:
                 print("Invalid Input. Please Try Again.")
     else:
@@ -543,7 +543,7 @@ def sort_custom_date() -> None:
 
     else:
         for file_name in files_used:
-            with open(file_name, "r") as file:
+            with open(file_name, "r", encoding="utf-8") as file:
                 parsed_file = json.load(file)
                 locations = []
 
@@ -561,13 +561,65 @@ def sort_custom_date() -> None:
 
                     analyse_artists(exists, location, parsed_file, index)
 
+# Validation
+def check_json_files() -> bool:
+    """A function that checks that all inputted JSON files are of Spotify Data format."""
+    required_variables = {
+        "ts",
+        "platform",
+        "ms_played",
+        "conn_country",
+        "ip_addr",
+        "master_metadata_track_name",
+        "master_metadata_album_artist_name",
+        "master_metadata_album_album_name",
+        "spotify_track_uri",
+        "episode_name",
+        "episode_show_name",
+        "spotify_episode_uri",
+        "audiobook_title",
+        "audiobook_uri",
+        "audiobook_chapter_uri",
+        "audiobook_chapter_title",
+        "reason_start",
+        "reason_end",
+        "shuffle",
+        "skipped",
+        "offline",
+        "offline_timestamp",
+        "incognito_mode"
+    }
+
+    # Check through each file and it's data to ensure that format is correct.
+    for file_name in files_used:
+        with open(file_name, "r") as file:
+            try:
+                parsed_file = json.load(file)
+
+                for i, item in enumerate(parsed_file):
+                    missing = required_variables - item.keys()
+                    if missing:
+                        raise ValueError("Error: JSON file is not a Spotify Data file.")
+            except ValueError as e:
+                print(e)
+                return False
+
+    return True
+
+
 # Main Program
 def main():
     global current_menu
     global current_time_period
     global current_sort_by
 
-    open_files()
+    while True:
+        open_files()
+        if (check_json_files() is False):
+            open_files()
+        else:
+            break
+
     current_menu = MenuState(int(sorting_options()))
     current_time_period = TimePeriodState(int(time_period_options()))
     current_sort_by = SortByState(int(sort_by_options()))

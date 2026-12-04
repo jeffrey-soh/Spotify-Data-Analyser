@@ -3,9 +3,7 @@
     # Add Overview Option (shows number of artists played, total time played, etc)
     # Add Album option
     # Add ability to search
-    # Add if __name__ == "__main__":
     # Test with pycodestyle/mypy
-    # Maybe split up the script into separate modules??
 # https://docs.python.org/3/howto/sorting.html
 # https://www.w3schools.com/python/python_lists_methods.asp
 
@@ -65,8 +63,8 @@ def open_files() -> None:
     root.withdraw()
 
     # Open file picker for multiple JSON files
-    file_paths = filedialog.askopenfile_names(
-        title="Select JSON files",
+    file_paths = filedialog.askopenfilenames(
+        title="Select Spotify Extended Streaming History files",
         initialdir=os.path.expanduser("~/Downloads"),
         filetypes=[("JSON files", "*.json")]
     )
@@ -406,13 +404,10 @@ def sort_previous_month() -> None:
 
                     analyse_artists(exists, location, parsed_file, index)
 
-def sort_last_days(number_of_days) -> None:
+def sort_last_days(number_of_days: int) -> None:
     """Sorts songs/artists between the current date and the date <i>n</i> days ago.
     
     :param number_of_days: Songs selected between now and number_of_days days ago."""
-    current_month = datetime.datetime.now().month # Returns the month as a number between 1-12.
-    current_year = datetime.datetime.now().strftime("%Y") # Returns the year as a number.
-
     current_date = datetime.date.today()
     end_date = current_date - datetime.timedelta(days = number_of_days)
 
@@ -422,7 +417,7 @@ def sort_last_days(number_of_days) -> None:
                 parsed_file = json.load(file)
                 locations = []
 
-                # Find all of the valid songs where their play date was within the current month.
+                # Find all of the valid songs where their play date was within the range.
                 for pointer in range(len(parsed_file)):
                     song_date = parsed_file[pointer]["ts"][0:10]
                     song_date = datetime.date.strptime(song_date, "%Y-%m-%d")
@@ -441,12 +436,123 @@ def sort_last_days(number_of_days) -> None:
                 parsed_file = json.load(file)
                 locations = []
 
-                # Find all of the valid songs where their play date was within the current month.
+                # Find all of the valid songs where their play date was within the range.
                 for pointer in range(len(parsed_file)):
-                    song_month = parsed_file[pointer]["ts"][5:7]
-                    song_year = parsed_file[pointer]["ts"][0:4]
+                    song_date = parsed_file[pointer]["ts"][0:10]
+                    song_date = datetime.date.strptime(song_date, "%Y-%m-%d")
 
-                    if current_month == song_month and current_year == song_year:
+                    if (end_date <= song_date <= current_date):
+                        locations.append(pointer)
+
+                for index in locations:
+                    artist_name = parsed_file[index]["master_metadata_album_artist_name"]
+                    exists, location = check_for_existing_artist(artist_name)
+
+                    analyse_artists(exists, location, parsed_file, index)
+
+def sort_since_last_year() -> None:
+    """Sorts songs/artists between the current date and the date exactly one year ago."""
+    current_month = datetime.datetime.now().month # Returns the month as a number between 1-12.
+    current_year = datetime.datetime.now().strftime("%Y") # Returns the year as a number.
+
+    current_date = datetime.date.today()
+    end_date = current_date - datetime.timedelta(year = 1)
+
+    if current_menu == MenuState.songs_menu:
+        for file_name in files_used:
+            with open(file_name, "r") as file:
+                parsed_file = json.load(file)
+                locations = []
+
+                # Find all of the valid songs where their play date was within the last year.
+                for pointer in range(len(parsed_file)):
+                    song_date = parsed_file[pointer]["ts"][0:10]
+                    song_date = datetime.date.strptime(song_date, "%Y-%m-%d")
+
+                    if (end_date <= song_date <= current_date):
+                        locations.append(pointer)
+
+                for index in locations:
+                    track_name = parsed_file[index]["master_metadata_track_name"]
+                    exists, location = check_for_existing_song(track_name)
+
+                    analyse_songs(exists, location, parsed_file, index)
+    else:
+        for file_name in files_used:
+            with open(file_name, "r") as file:
+                parsed_file = json.load(file)
+                locations = []
+
+                # Find all of the valid songs where their play date was within the last year.
+                for pointer in range(len(parsed_file)):
+                    song_date = parsed_file[pointer]["ts"][0:10]
+                    song_date = datetime.date.strptime(song_date, "%Y-%m-%d")
+
+                    if (end_date <= song_date <= current_date):
+                        locations.append(pointer)
+
+                for index in locations:
+                    artist_name = parsed_file[index]["master_metadata_album_artist_name"]
+                    exists, location = check_for_existing_artist(artist_name)
+
+                    analyse_artists(exists, location, parsed_file, index)
+
+def sort_custom_date() -> None:
+    """Sorts songs/artists between the current date and the date exactly one year ago."""
+
+    start_date: datetime.datetime
+    end_date: datetime.datetime
+    valid_dates: bool = False
+
+    while valid_dates is False:
+        start_date_input = input("Enter the start date (in the form YYYY-MM-DD): ")
+        end_date_input = input("Enter the end date (in the form YYYY-MM-DD): ")
+        
+        try:
+            start_date = datetime.datetime.strptime(start_date_input, "%Y-%m-%d")
+            end_date = datetime.datetime.strptime(end_date_input, "%Y-%m-%d")
+
+            if start_date < end_date:
+                valid_dates = True
+            else:
+                print("The end date must be larger than the start date.")
+        except:
+            print("Dates are invalid.")
+            print()
+
+    if current_menu == MenuState.songs_menu:
+        for file_name in files_used:
+            with open(file_name, "r") as file:
+                parsed_file = json.load(file)
+                locations = []
+
+                # Find all of the valid songs where their play date is within the range.
+                for pointer in range(len(parsed_file)):
+                    song_date = parsed_file[pointer]["ts"][0:10]
+                    song_date = datetime.datetime.strptime(song_date, "%Y-%m-%d")
+
+                    if (start_date <= song_date <= end_date):
+                        locations.append(pointer)
+
+
+                for index in locations:
+                    track_name = parsed_file[index]["master_metadata_track_name"]
+                    exists, location = check_for_existing_song(track_name)
+
+                    analyse_songs(exists, location, parsed_file, index)
+
+    else:
+        for file_name in files_used:
+            with open(file_name, "r") as file:
+                parsed_file = json.load(file)
+                locations = []
+
+                # Find all of the valid songs where their play date is within the range.
+                for pointer in range(len(parsed_file)):
+                    song_date = parsed_file[pointer]["ts"][0:10]
+                    song_date = datetime.datetime.strptime(song_date, "%Y-%m-%d")
+
+                    if (start_date <= song_date <= end_date):
                         locations.append(pointer)
 
                 for index in locations:
@@ -457,6 +563,10 @@ def sort_last_days(number_of_days) -> None:
 
 # Main Program
 def main():
+    global current_menu
+    global current_time_period
+    global current_sort_by
+
     open_files()
     current_menu = MenuState(int(sorting_options()))
     current_time_period = TimePeriodState(int(time_period_options()))
@@ -473,13 +583,13 @@ def main():
     elif (current_time_period == TimePeriodState.last_180_days):
         sort_last_days(180)
     elif (current_time_period == TimePeriodState.since_last_year):
-        # sort_since_last_year()
-        pass
+        sort_since_last_year()
     elif (current_time_period == TimePeriodState.lifetime):
         sort_lifetime()
     elif (current_time_period == TimePeriodState.custom_date):
-        # sort_custom_date()
-        pass
+        sort_custom_date()
+
+    output_songs()
 
 # Testing Subroutines
 def search_for_song(name):
@@ -514,7 +624,7 @@ def output_selected_options():
     print(current_time_period)
     print(current_sort_by)
 
-output_songs()
 
-if "__name__" == "__main__":
+
+if __name__ == "__main__":
     main()

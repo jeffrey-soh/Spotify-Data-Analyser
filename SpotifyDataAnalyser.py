@@ -1,6 +1,5 @@
 # To-do:
     # Add Overview Option (shows number of artists played, total time played, etc)
-    # Need to change it so that the primary key is the song id rather than song name
     # Add Album option
     # Add ability to search
     # Test with pycodestyle/mypy
@@ -26,6 +25,7 @@ current_time_period: TimePeriodState
 current_sort_by: SortByState
 
 class SongData:
+    song_id: str
     song_name: str
     artist_name: str
     time_played: int
@@ -219,14 +219,14 @@ def display_sort_by_options() -> None:
 
 # Sorting Algorithms
 # Change this to check based on the track uri vs the name
-def check_for_existing_song(name: str) -> tuple[bool, int]:
+def check_for_existing_song(id: str) -> tuple[bool, int]:
     """Checks the songs list to see if a song already exists in the list.
     
     :param name: The name of the song to be searched for.
     :return tuple[bool, int]: A tuple containing a boolean which is true if a
     song already exists, and an integer that contains the index of the location of the song (default: -1)."""
     for index in range(len(songs)):
-        if (songs[index].song_name == name):
+        if (songs[index].song_id == id):
             return True, index
     return False, -1
 
@@ -255,12 +255,24 @@ def analyse_songs(exists: bool, location: int, parsed_file: json.__file__, index
         songs[location].number_of_streams += 1
     else:
         song_entry = SongData()
+        song_entry.song_id = parsed_file[index]["spotify_track_uri"]
         song_entry.song_name = parsed_file[index]["master_metadata_track_name"]
         song_entry.artist_name = parsed_file[index]["master_metadata_album_artist_name"]
         song_entry.time_played = parsed_file[index]["ms_played"]
         song_entry.number_of_streams = 1
 
         songs.append(song_entry)
+
+def collate_songs(locations: list[SongData], parsed_file: dict) -> None:
+    """Performs the check and analysis of all songs in the specified locations.
+    
+    :param locations: The list of songs to be checked.
+    :param parsed_file: The parsed JSON file."""
+    for index in locations:
+        track_id = parsed_file[index]["spotify_track_uri"]
+        exists, location = check_for_existing_song(track_id)
+
+        analyse_songs(exists, location, parsed_file, index)
 
 def analyse_artists(exists: bool, location: int, parsed_file: json.__file__, index: int) -> None:
     """Updates the Artist entry.
@@ -281,6 +293,17 @@ def analyse_artists(exists: bool, location: int, parsed_file: json.__file__, ind
         artist_entry.number_of_streams = 1
         artists.append(artist_entry)
 
+def collate_artists(locations: list[SongData], parsed_file: dict) -> None:
+    """Performs the check and analysis of all artists in the specified locations.
+    
+    :param locations: The list of songs to be checked.
+    :param parsed_file: The parsed JSON file."""
+    for index in locations:
+        artist_name = parsed_file[index]["master_metadata_album_artist_name"]
+        exists, location = check_for_existing_artist(artist_name)
+
+        analyse_artists(exists, location, parsed_file, index)
+
 def sort_lifetime() -> None:
     """Sorts songs/artists from every inputted file."""
     if current_menu == MenuState.songs_menu:
@@ -288,8 +311,8 @@ def sort_lifetime() -> None:
             with open(file_name, "r") as file:
                 parsed_file = json.load(file)
                 for index in range(len(parsed_file)):
-                    track_name = parsed_file[index]["master_metadata_track_name"]
-                    exists, location = check_for_existing_song(track_name)
+                    track_id = parsed_file[index]["spotify_track_uri"]
+                    exists, location = check_for_existing_song(track_id)
 
                     analyse_songs(exists, location, parsed_file, index)
     else:
@@ -306,50 +329,32 @@ def sort_current_month() -> None:
     """Sorts songs/artists from the current month."""
     current_month = datetime.datetime.now().strftime("%m") # Returns the month as a number between 01-12.
     current_year = datetime.datetime.now().strftime("%Y") # Returns the year as a number.
+    parsed_file: dict
+
+    for file_name in files_used:
+        with open(file_name, "r") as file:
+            parsed_file = json.load(file)
+            locations = []
+
+            # Find all of the valid songs where their play date was within the current month.
+            for pointer in range(len(parsed_file)):
+                song_month = parsed_file[pointer]["ts"][5:7]
+                song_year = parsed_file[pointer]["ts"][0:4]
+
+                if current_month == song_month and current_year == song_year:
+                    locations.append(pointer)
+
 
     if current_menu == MenuState.songs_menu:
-        for file_name in files_used:
-            with open(file_name, "r") as file:
-                parsed_file = json.load(file)
-                locations = []
-
-                # Find all of the valid songs where their play date was within the current month.
-                for pointer in range(len(parsed_file)):
-                    song_month = parsed_file[pointer]["ts"][5:7]
-                    song_year = parsed_file[pointer]["ts"][0:4]
-
-                    if current_month == song_month and current_year == song_year:
-                        locations.append(pointer)
-
-                for index in locations:
-                    track_name = parsed_file[index]["master_metadata_track_name"]
-                    exists, location = check_for_existing_song(track_name)
-
-                    analyse_songs(exists, location, parsed_file, index)
+        collate_songs(locations, parsed_file) 
     else:
-        for file_name in files_used:
-            with open(file_name, "r") as file:
-                parsed_file = json.load(file)
-                locations = []
-
-                # Find all of the valid songs where their play date was within the current month.
-                for pointer in range(len(parsed_file)):
-                    song_month = parsed_file[pointer]["ts"][5:7]
-                    song_year = parsed_file[pointer]["ts"][0:4]
-
-                    if current_month == song_month and current_year == song_year:
-                        locations.append(pointer)
-
-                for index in locations:
-                    artist_name = parsed_file[index]["master_metadata_album_artist_name"]
-                    exists, location = check_for_existing_artist(artist_name)
-
-                    analyse_artists(exists, location, parsed_file, index)
+        collate_artists(locations, parsed_file)
 
 def sort_previous_month() -> None:
     """Sorts songs/artists from the previous month."""
     current_month = datetime.datetime.now().month # Returns the month as a number between 1-12.
     current_year = datetime.datetime.now().strftime("%Y") # Returns the year as a number.
+    parsed_file: dict
 
     # Previous Month Formatting
     # If the previous_month (current_month - 1) goes below 1:
@@ -365,44 +370,23 @@ def sort_previous_month() -> None:
     if (previous_month in range(0, 10)):
         previous_month = f"0{previous_month}"
 
+    for file_name in files_used:
+        with open(file_name, "r") as file:
+            parsed_file = json.load(file)
+            locations = []
+
+            # Find all of the valid songs where their play date was within the current month.
+            for pointer in range(len(parsed_file)):
+                song_month = parsed_file[pointer]["ts"][5:7]
+                song_year = parsed_file[pointer]["ts"][0:4]
+
+                if previous_month == song_month and current_year == song_year:
+                    locations.append(pointer)
+
     if current_menu == MenuState.songs_menu:
-        for file_name in files_used:
-            with open(file_name, "r") as file:
-                parsed_file = json.load(file)
-                locations = []
-
-                # Find all of the valid songs where their play date was within the current month.
-                for pointer in range(len(parsed_file)):
-                    song_month = parsed_file[pointer]["ts"][5:7]
-                    song_year = parsed_file[pointer]["ts"][0:4]
-
-                    if previous_month == song_month and current_year == song_year:
-                        locations.append(pointer)
-
-                for index in locations:
-                    track_name = parsed_file[index]["master_metadata_track_name"]
-                    exists, location = check_for_existing_song(track_name)
-
-                    analyse_songs(exists, location, parsed_file, index)
+        collate_songs(locations, parsed_file)
     else:
-        for file_name in files_used:
-            with open(file_name, "r") as file:
-                parsed_file = json.load(file)
-                locations = []
-
-                # Find all of the valid songs where their play date was within the current month.
-                for pointer in range(len(parsed_file)):
-                    song_month = parsed_file[pointer]["ts"][5:7]
-                    song_year = parsed_file[pointer]["ts"][0:4]
-
-                    if current_month == song_month and current_year == song_year:
-                        locations.append(pointer)
-
-                for index in locations:
-                    artist_name = parsed_file[index]["master_metadata_album_artist_name"]
-                    exists, location = check_for_existing_artist(artist_name)
-
-                    analyse_artists(exists, location, parsed_file, index)
+        collate_artists(locations, parsed_file)
 
 def sort_last_days(number_of_days: int) -> None:
     """Sorts songs/artists between the current date and the date <i>n</i> days ago.
@@ -410,92 +394,50 @@ def sort_last_days(number_of_days: int) -> None:
     :param number_of_days: Songs selected between now and number_of_days days ago."""
     current_date = datetime.date.today()
     end_date = current_date - datetime.timedelta(days = number_of_days)
+    parsed_file: dict
+
+    for file_name in files_used:
+        with open(file_name, "r") as file:
+            parsed_file = json.load(file)
+            locations = []
+
+            # Find all of the valid songs where their play date was within the range.
+            for pointer in range(len(parsed_file)):
+                song_date = parsed_file[pointer]["ts"][0:10]
+                song_date = datetime.date.strptime(song_date, "%Y-%m-%d")
+
+                if (end_date <= song_date <= current_date):
+                    locations.append(pointer)
 
     if current_menu == MenuState.songs_menu:
-        for file_name in files_used:
-            with open(file_name, "r") as file:
-                parsed_file = json.load(file)
-                locations = []
-
-                # Find all of the valid songs where their play date was within the range.
-                for pointer in range(len(parsed_file)):
-                    song_date = parsed_file[pointer]["ts"][0:10]
-                    song_date = datetime.date.strptime(song_date, "%Y-%m-%d")
-
-                    if (end_date <= song_date <= current_date):
-                        locations.append(pointer)
-
-                for index in locations:
-                    track_name = parsed_file[index]["master_metadata_track_name"]
-                    exists, location = check_for_existing_song(track_name)
-
-                    analyse_songs(exists, location, parsed_file, index)
+        collate_songs(locations, parsed_file)
     else:
-        for file_name in files_used:
-            with open(file_name, "r") as file:
-                parsed_file = json.load(file)
-                locations = []
-
-                # Find all of the valid songs where their play date was within the range.
-                for pointer in range(len(parsed_file)):
-                    song_date = parsed_file[pointer]["ts"][0:10]
-                    song_date = datetime.date.strptime(song_date, "%Y-%m-%d")
-
-                    if (end_date <= song_date <= current_date):
-                        locations.append(pointer)
-
-                for index in locations:
-                    artist_name = parsed_file[index]["master_metadata_album_artist_name"]
-                    exists, location = check_for_existing_artist(artist_name)
-
-                    analyse_artists(exists, location, parsed_file, index)
+        collate_artists(locations, parsed_file)
 
 def sort_since_last_year() -> None:
     """Sorts songs/artists between the current date and the date exactly one year ago."""
-    current_month = datetime.datetime.now().month # Returns the month as a number between 1-12.
-    current_year = datetime.datetime.now().strftime("%Y") # Returns the year as a number.
 
     current_date = datetime.date.today()
     end_date = current_date - datetime.timedelta(year = 1)
+    parsed_file: dict
+
+    for file_name in files_used:
+        with open(file_name, "r") as file:
+            parsed_file = json.load(file)
+            locations = []
+
+            # Find all of the valid songs where their play date was within the last year.
+            for pointer in range(len(parsed_file)):
+                song_date = parsed_file[pointer]["ts"][0:10]
+                song_date = datetime.date.strptime(song_date, "%Y-%m-%d")
+
+                if (end_date <= song_date <= current_date):
+                    locations.append(pointer)
 
     if current_menu == MenuState.songs_menu:
-        for file_name in files_used:
-            with open(file_name, "r") as file:
-                parsed_file = json.load(file)
-                locations = []
-
-                # Find all of the valid songs where their play date was within the last year.
-                for pointer in range(len(parsed_file)):
-                    song_date = parsed_file[pointer]["ts"][0:10]
-                    song_date = datetime.date.strptime(song_date, "%Y-%m-%d")
-
-                    if (end_date <= song_date <= current_date):
-                        locations.append(pointer)
-
-                for index in locations:
-                    track_name = parsed_file[index]["master_metadata_track_name"]
-                    exists, location = check_for_existing_song(track_name)
-
-                    analyse_songs(exists, location, parsed_file, index)
+        collate_songs(locations, parsed_file)
     else:
-        for file_name in files_used:
-            with open(file_name, "r") as file:
-                parsed_file = json.load(file)
-                locations = []
-
-                # Find all of the valid songs where their play date was within the last year.
-                for pointer in range(len(parsed_file)):
-                    song_date = parsed_file[pointer]["ts"][0:10]
-                    song_date = datetime.date.strptime(song_date, "%Y-%m-%d")
-
-                    if (end_date <= song_date <= current_date):
-                        locations.append(pointer)
-
-                for index in locations:
-                    artist_name = parsed_file[index]["master_metadata_album_artist_name"]
-                    exists, location = check_for_existing_artist(artist_name)
-
-                    analyse_artists(exists, location, parsed_file, index)
+        collate_artists(locations, parsed_file)
 
 def sort_custom_date() -> None:
     """Sorts songs/artists between the current date and the date exactly one year ago."""
@@ -503,6 +445,7 @@ def sort_custom_date() -> None:
     start_date: datetime.datetime
     end_date: datetime.datetime
     valid_dates: bool = False
+    parsed_file: dict
 
     while valid_dates is False:
         start_date_input = input("Enter the start date (in the form YYYY-MM-DD): ")
@@ -520,46 +463,23 @@ def sort_custom_date() -> None:
             print("Dates are invalid.")
             print()
 
+    for file_name in files_used:
+        with open(file_name, "r") as file:
+            parsed_file = json.load(file)
+            locations = []
+
+            # Find all of the valid songs where their play date is within the range.
+            for pointer in range(len(parsed_file)):
+                song_date = parsed_file[pointer]["ts"][0:10]
+                song_date = datetime.datetime.strptime(song_date, "%Y-%m-%d")
+
+                if (start_date <= song_date <= end_date):
+                    locations.append(pointer)
+
     if current_menu == MenuState.songs_menu:
-        for file_name in files_used:
-            with open(file_name, "r") as file:
-                parsed_file = json.load(file)
-                locations = []
-
-                # Find all of the valid songs where their play date is within the range.
-                for pointer in range(len(parsed_file)):
-                    song_date = parsed_file[pointer]["ts"][0:10]
-                    song_date = datetime.datetime.strptime(song_date, "%Y-%m-%d")
-
-                    if (start_date <= song_date <= end_date):
-                        locations.append(pointer)
-
-
-                for index in locations:
-                    track_name = parsed_file[index]["master_metadata_track_name"]
-                    exists, location = check_for_existing_song(track_name)
-
-                    analyse_songs(exists, location, parsed_file, index)
-
+        collate_songs(locations, parsed_file)
     else:
-        for file_name in files_used:
-            with open(file_name, "r", encoding="utf-8") as file:
-                parsed_file = json.load(file)
-                locations = []
-
-                # Find all of the valid songs where their play date is within the range.
-                for pointer in range(len(parsed_file)):
-                    song_date = parsed_file[pointer]["ts"][0:10]
-                    song_date = datetime.datetime.strptime(song_date, "%Y-%m-%d")
-
-                    if (start_date <= song_date <= end_date):
-                        locations.append(pointer)
-
-                for index in locations:
-                    artist_name = parsed_file[index]["master_metadata_album_artist_name"]
-                    exists, location = check_for_existing_artist(artist_name)
-
-                    analyse_artists(exists, location, parsed_file, index)
+        collate_artists(locations, parsed_file)
 
 # Validation
 def check_json_files() -> bool:
@@ -675,8 +595,6 @@ def output_selected_options():
     print(current_menu)
     print(current_time_period)
     print(current_sort_by)
-
-
 
 if __name__ == "__main__":
     main()

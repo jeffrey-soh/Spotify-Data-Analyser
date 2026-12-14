@@ -118,11 +118,13 @@ def time_period_options() -> str:
         """Defines the currently selected menu and the other menu as variables.
         
         :return tuple[str, str]: Returns a tuple containing the current_option and other_option."""
-        current_option = current_menu.name.removesuffix("Menu")
-        if (current_option == "Songs"):
+        current_option = current_menu.name.removesuffix("_menu")
+        if (current_option == "songs"):
+            current_option = "Songs"
             other_option = "Artists"
             return current_option, other_option
         else:
+            current_option = "Artists"
             other_option = "Songs"
             return current_option, other_option
 
@@ -217,8 +219,7 @@ def display_sort_by_options() -> None:
     print("---------------------------------------")
     print("")
 
-# Sorting Algorithms
-# Change this to check based on the track uri vs the name
+# Sorting Algorithms (Time Period)
 def check_for_existing_song(id: str) -> tuple[bool, int]:
     """Checks the songs list to see if a song already exists in the list.
     
@@ -241,7 +242,7 @@ def check_for_existing_artist(name: str) -> tuple[bool, int]:
             return True, index
     return False, -1
 
-def analyse_songs(exists: bool, location: int, parsed_file: json.__file__, index: int) -> None:
+def analyse_songs(exists: bool, location: int, parsed_file: dict, index: int) -> None:
     """Updates the Song entry.
 
     :param exists: A boolean that determines if the song entry already exists in the songs list.
@@ -274,7 +275,7 @@ def collate_songs(locations: list[SongData], parsed_file: dict) -> None:
 
         analyse_songs(exists, location, parsed_file, index)
 
-def analyse_artists(exists: bool, location: int, parsed_file: json.__file__, index: int) -> None:
+def analyse_artists(exists: bool, location: int, parsed_file: dict, index: int) -> None:
     """Updates the Artist entry.
     
     :param exists: A boolean that determines if the artist entry already exists in the artists list.
@@ -525,6 +526,15 @@ def check_json_files() -> bool:
                 return False
 
     return True
+
+# Sort By Methods
+# To sort with class: {list}.sort(key=lambda {class}: {class}.{attribute})
+# e.g. new_list.sort(key=lambda Test: Test.test2)
+# def sort_by_track_alphabetical(list: list[SongData]):
+
+
+
+
 
 
 # Main Program
